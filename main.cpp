@@ -60,6 +60,7 @@ int main(int, char**) {
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO(); (void)io;
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;     // Enable Keyboard Controls
+    io.IniFilename = nullptr;
 
     // Setup Dear ImGui style
     ImGuiStyle& style = ImGui::GetStyle();
