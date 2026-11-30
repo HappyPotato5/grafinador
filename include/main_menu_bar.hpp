@@ -6,7 +6,7 @@ namespace inador {
 class MainMenuBar {
     bool enTutorial;
     bool enSelectorEstilo;
-    int estiloActual;
+    bool enSelectorFuente;
 
 
     void abrirArchivo();
@@ -27,7 +27,7 @@ class MainMenuBar {
 
     void ventanaEstilo();
 
-    void tamanoFuente();
+    void ventanaTamanoFuente();
 
     void ventanaTutorial();
 

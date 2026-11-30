@@ -1,7 +1,8 @@
 #include <string>
+#include <stdexcept>
+#include <iostream>
 
 #include "imgui.h"
-
 #include "main_menu_bar.hpp"
 #include "editor.hpp"
 
@@ -9,13 +10,12 @@ using std::string;
 using inador::MainMenuBar;
 
 
-const char * const ESTILOS[] = {"Clásico", "Oscuro", "Claro"};
-const ImColor COLORES[]      = {ImColor(141, 167, 190), ImColor(25, 11, 40), ImColor(141, 167, 190)};
-
-
-
 void noImpl(string what) {
-    throw "No implementado aún! " + what;
+    string mensaje = "¡" + what + " no está implementado aún! ";
+
+    std::cerr << mensaje << std::endl;
+
+    throw std::runtime_error(mensaje);
 }
 
 void tooltip(string mensaje) {
@@ -60,23 +60,15 @@ void MainMenuBar::fin() {
 
 void MainMenuBar::ventanaEstilo() {
     if (ImGui::BeginPopupModal("Selector de estilo", &enSelectorEstilo, ImGuiWindowFlags_NoResize)) {
-        ImGui::SetWindowSize({300, 100});
+        ImGui::SetWindowSize(Editor::escalarConFuente({300, 150}));
 
-        int lastStyle = estiloActual;
         ImGui::Text("Estilo: "),
         ImGui::SameLine();
 
-        ImGui::Combo("##Estilo:", &estiloActual, ESTILOS, 3);
+        int *estiloActual = &Editor::instancia()->estiloNuevo;
+        ImGui::Combo("##Estilo:", estiloActual, ESTILOS, 3);
 
-        if (lastStyle != estiloActual) {
-            switch (estiloActual) {
-                case 0: ImGui::StyleColorsClassic(); break;
-                case 1: ImGui::StyleColorsDark(); break;
-                case 2: ImGui::StyleColorsLight(); break;
-            }
-
-            Editor::instancia()->colorFondo = COLORES[estiloActual];
-        }
+        Editor::actualizarEstilo();
 
         if (!enSelectorEstilo) {
             ImGui::CloseCurrentPopup();
@@ -86,8 +78,22 @@ void MainMenuBar::ventanaEstilo() {
     }
 }
 
-void MainMenuBar::tamanoFuente() {
-    noImpl("Tamaño fuente");
+void MainMenuBar::ventanaTamanoFuente() {
+    if (ImGui::BeginPopupModal("Tamaño de fuente", &enSelectorFuente, ImGuiWindowFlags_NoResize)) {
+        ImGui::SetWindowSize(Editor::escalarConFuente({300, 150}));
+
+        ImGui::Text("Tamaño: ");
+        ImGui::SameLine();
+
+        ImGui::InputFloat("##Tamaño IN", &Editor::instancia()->tamanoFuente);
+        Editor::actualizarEstilo();
+
+        if (!enSelectorFuente) {
+            ImGui::CloseCurrentPopup();
+        }
+
+        ImGui::EndPopup();
+    }
 }
 
 void MainMenuBar::ventanaTutorial() {
@@ -109,11 +115,12 @@ void MainMenuBar::ventanaTutorial() {
 MainMenuBar::MainMenuBar() 
     : enTutorial(false),
       enSelectorEstilo(false),
-      estiloActual(0) 
+      enSelectorFuente(false)
 {}
 
 void MainMenuBar::draw() {
     bool abrirPopupEstilo = false;
+    bool abrirPopupFuente = false;
 
     if (ImGui::BeginMainMenuBar()) {
         if(ImGui::BeginMenu("Fichero")) {
@@ -155,7 +162,7 @@ void MainMenuBar::draw() {
             if (ImGui::MenuItem("Estilo")) { abrirPopupEstilo = true; }
             tooltip("Permite elegir si usar modo oscuro o modo claro");
 
-            if (ImGui::MenuItem("Tamaño fuente")) { tamanoFuente(); }
+            if (ImGui::MenuItem("Tamaño fuente")) { abrirPopupFuente = true; }
             tooltip("Permite hacer la letra más grande o pequeña");
             
             ImGui::EndMenu();
@@ -176,7 +183,13 @@ void MainMenuBar::draw() {
         enSelectorEstilo = true;
     }
 
+    if (abrirPopupFuente) {
+        ImGui::OpenPopup("Tamaño de fuente");
+        enSelectorFuente = true;
+    }
+
     // Ventanas secundarias
     ventanaTutorial();
     ventanaEstilo();
+    ventanaTamanoFuente();
 }

@@ -3,6 +3,10 @@
 #include <GLFW/glfw3.h>
 #include <GL/gl.h>
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 #include "imgui.h"
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_opengl3.h"
@@ -19,6 +23,11 @@ static void glfw_error_callback(int error, const char* description) {
 
 // Main code
 int main(int, char**) {
+#ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+#endif
+
     glfwSetErrorCallback(glfw_error_callback);
     if (!glfwInit()) { return 1; }
 
@@ -70,8 +79,9 @@ int main(int, char**) {
     style.WindowRounding = 8.0f;
     style.TabRounding = 8.0f;
 
-    auto *rubik = io.Fonts->AddFontFromFileTTF("assets/Rubik-Medium.ttf");
+    auto *rubik = io.Fonts->AddFontFromFileTTF("assets/Rubik-Medium.ttf", TAMANO_ORIGINAL_FUENTE);
     io.FontDefault = rubik;
+    io.FontGlobalScale = TAMANO_INICIAL_FUENTE/TAMANO_ORIGINAL_FUENTE;
 
     // Setup scaling
     style.ScaleAllSizes(main_scale);        // Bake a fixed style scale. (until we have a solution for dynamic style scaling, changing this requires resetting Style + calling this again)
@@ -82,7 +92,7 @@ int main(int, char**) {
     ImGui_ImplOpenGL3_Init(glsl_version);
 
     // STATE HERE
-    Editor *editor = Editor::instancia();
+    Editor::instancia();
 
     // Main loop
     while (!glfwWindowShouldClose(window)) {
@@ -98,9 +108,9 @@ int main(int, char**) {
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
 
-        editor->dibujar();
+        Editor::dibujar();
 
-        auto color_fondo = editor->colorFondo.Value;
+        auto color_fondo = Editor::getColorFondo().Value;
 
         // Rendering
         ImGui::Render();

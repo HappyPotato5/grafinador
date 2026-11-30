@@ -2,4 +2,4 @@
 
 cmake -B build
 cmake --build build
-\build\Debug\grafinador.exe
+build\Debug\grafinador.exe
