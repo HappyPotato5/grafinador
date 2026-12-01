@@ -2,12 +2,20 @@
 #define IMGUI_DEFINE_MATH_OPERATORS
 
 #include <iostream>
+#include <algorithm>
 
 #include "imgui.h"
 #include "editor.hpp"
 
 
 using inador::Editor;
+
+
+namespace {
+    constexpr float ZOOM_SPEED = 0.1f;
+    constexpr float ZOOM_MIN= 0.1f;
+    constexpr float ZOOM_MAX= 5.0f;
+}
 
 
 // ---------------------------------------------------------------------
@@ -19,14 +27,14 @@ Editor *Editor::instancia_ = nullptr;
 Editor::Editor() 
     : menuBar(),
       grafo(),
-      temaColorActual((TemaColor)0),
+      temaColorActual(TEMA_COLOR_POR_DEFECTO),
       temaGuiActual((TemaGui)0),
-      temaColorNuevo(0),
+      temaColorNuevo((int)TEMA_COLOR_POR_DEFECTO),
       temaGuiNuevo(0),
       pos{0,0},
       zoom(1.0f),
       tamanoFuente(TAMANO_INICIAL_FUENTE),
-      posRaton{0,0}
+      posVirtRaton{0,0}
 {}
 
 void Editor::dibujar_() {
@@ -42,6 +50,26 @@ void Editor::dibujar_() {
         | ImGuiWindowFlags_NoBringToFrontOnFocus
         | ImGuiWindowFlags_NoBackground
     );
+
+    ImVec2 nuevaPos = realAVirtual_(ImGui::GetMousePos());
+
+    if (nuevaPos != posVirtRaton) {
+        grafo.hover(nuevaPos);
+        posVirtRaton = nuevaPos;
+    }
+
+    const float mouseWheel = ImGui::GetIO().MouseWheel;
+    if (mouseWheel != 0.0f) {
+        float change;
+
+        if (mouseWheel > 0.0f) {
+            change = 1.0f + ZOOM_SPEED;
+        } else {
+            change = 1.0f - ZOOM_SPEED;
+        }
+        zoom *= change;
+        zoom = std::clamp(zoom, ZOOM_MIN, ZOOM_MAX);
+    }
     
     grafo.dibujar();
 
@@ -49,23 +77,24 @@ void Editor::dibujar_() {
 
     ImGui::InvisibleButton("Workspace", workspaceSize);
 
-    ImVec2 pos = realAVirtual_(ImGui::GetMousePos());
-
-    if (pos != posRaton) {
-        grafo.hover(pos);
-    }
-    posRaton = pos;
-
     if (ImGui::IsItemClicked()) {
-        grafo.seleccionar(pos);
+        grafo.seleccionar(posVirtRaton);
     }
 
     if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
-        grafo.addVertex(pos);
+        grafo.addVertex(posVirtRaton);
     }
 
-    if (ImGui::IsKeyPressed(ImGuiKey_Delete)) {
-        std::cout << "Pressed delete!" << std::endl;
+    if (ImGui::IsKeyPressed(ImGuiKey_Backspace, false) || ImGui::IsKeyPressed(ImGuiKey_Delete, false)) {
+        grafo.eliminar();
+    }
+
+    if (ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
+        grafo.iniciarArista();
+    }
+
+    if (ImGui::IsMouseReleased(ImGuiMouseButton_Right)) {
+        grafo.acabarArista();
     }
 
     ImGui::End();

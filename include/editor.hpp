@@ -8,8 +8,9 @@
 namespace inador {
 
 
-const float TAMANO_ORIGINAL_FUENTE = 100.0f;
-const float TAMANO_INICIAL_FUENTE = 20.0f;
+constexpr float TAMANO_ORIGINAL_FUENTE = 100.0f;
+constexpr float TAMANO_INICIAL_FUENTE = 20.0f;
+constexpr TemaColor TEMA_COLOR_POR_DEFECTO = TemaColor::LavandaOscuro;
 
 class Editor {
     static Editor *instancia_;
@@ -44,7 +45,7 @@ class Editor {
     int temaGuiNuevo;
     int temaColorNuevo;
     float tamanoFuente;
-    ImVec2 posRaton;
+    ImVec2 posVirtRaton;
 
     Editor(Editor &other) = delete;
     Editor &operator=(const Editor &other) = delete;

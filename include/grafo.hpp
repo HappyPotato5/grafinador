@@ -15,10 +15,6 @@ class Grafo;
 
 
 class Grafo {
-    const float VERTEX_RADIUS = 50.0f;
-    const float VERTEX_BORDER = 8.0f;
-    const float EDGE_STROKE = 8.0f;
-
     struct Vertice {
         ImVec2 pos;
         std::vector<size_t> entrantes;
@@ -54,10 +50,15 @@ class Grafo {
     std::vector<size_t> verticesVacios;
     std::vector<size_t> aristasVacias;
 
+    ImVec2 mousePos;
+
     void addEdge(size_t inicio, size_t fin);
 
     void removeEdgeFromTable(Arista arista);
     void removeEdgeUnchecked(size_t arista);
+
+    void eliminarVertice();
+    void eliminarArista();
 
     void dibujarVertice(ImDrawList *drawList, size_t verticeIdx);
     void dibujarArista(ImDrawList *drawList, size_t aristaIdx);
@@ -74,8 +75,7 @@ class Grafo {
     bool iniciarArista();
     bool acabarArista();
 
-    void removeVertex();
-    void removeEdge();
+    void eliminar();
 
     bool seleccionar(ImVec2 pos);
     bool hover(ImVec2 pos);

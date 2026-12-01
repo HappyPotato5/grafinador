@@ -14,8 +14,21 @@ using inador::Grafo;
 
 
 namespace {
-    /// @brief  El lado de un cuadrado inscrito en una circunferencia de radio 1.
-    constexpr float SQRT2 = std::numbers::sqrt2;
+    /// ESCALAR CON FUENTE
+    constexpr float RADIO_VERTICE = 50.0f;
+    constexpr float BORDE_VERTICE = 8.0f;
+    constexpr float ANCHO_ARISTA = 8.0f;
+    constexpr float ESCALA_TEXTO = 0.8f;
+
+
+    /// ESCALAR CON FUENTE
+    ///
+    /// El lado de un cuadrado inscrito en una circunferencia de radio 1 es sqrt(2).
+    /// 
+    /// Por lo que para una circunferencia de radio RADIO_VERTICE es sqrt(2)*RADIO_VERTICE.
+    ///
+    /// La escala es una decision estilistica.
+    constexpr float TAMANO_TEXTO_VERTICE = std::numbers::sqrt2 * RADIO_VERTICE * ESCALA_TEXTO;
 
     const char LETRAS[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
@@ -51,13 +64,16 @@ void Grafo::addEdge(size_t inicio, size_t fin) {
     vertices[inicio]->salientes.push_back(fin);
     vertices[fin]->entrantes.push_back(inicio);
 
+    size_t idx;
     if (aristasVacias.size() > 0) {
-        size_t idx = aristasVacias.back();
+        idx = aristasVacias.back();
         aristasVacias.pop_back();
         aristas[idx] = aristaNueva;
     } else {
+        idx = aristas.size();
         aristas.push_back(aristaNueva);
     }
+    elementoSeleccionado = {false, idx};
 }
 
 void inador::Grafo::removeEdgeFromTable(Arista arista) {
@@ -90,12 +106,37 @@ void Grafo::removeEdgeUnchecked(size_t arista) {
     if (elementoSeleccionado && !elementoSeleccionado->esVertice) { elementoSeleccionado = {}; }
 }
 
+void Grafo::eliminarVertice() {
+    if (!elementoSeleccionado || !elementoSeleccionado->esVertice) { return; }
+
+    size_t vertice = elementoSeleccionado->indice;
+
+    vertices[vertice] = {};
+    verticesVacios.push_back(vertice);
+
+    size_t i = 0;
+    for (auto &arista : aristas) {
+        if (arista) {
+            if (arista->inicio == vertice || arista->fin == vertice) {
+                removeEdgeUnchecked(i);
+            }
+        }
+        i++;
+    }
+}
+
+void Grafo::eliminarArista() {
+    if (!elementoSeleccionado || elementoSeleccionado->esVertice) { return; }
+
+    removeEdgeUnchecked(elementoSeleccionado->indice);
+}
+
 void Grafo::dibujarVertice(ImDrawList *drawList, size_t verticeIdx) {
     if (!vertices[verticeIdx]) { return; }
 
     const Vertice &vertice = *vertices[verticeIdx];
 
-    auto &tema = Editor::tema();
+    const auto &tema = Editor::tema();
 
     ImColor colorBorde = tema.borde;
     ImColor colorRelleno = tema.fill;
@@ -112,28 +153,50 @@ void Grafo::dibujarVertice(ImDrawList *drawList, size_t verticeIdx) {
         colorTexto = tema.texto_hover;
     }
 
+    const ImVec2 posReal = Editor::virtualAReal(vertice.pos);
+
     drawList->AddCircleFilled(
-        Editor::virtualAReal(vertice.pos),
-        Editor::virtualAReal(VERTEX_RADIUS),
+        posReal,
+        Editor::virtualAReal(Editor::escalarConFuente(RADIO_VERTICE)),
         colorRelleno
     );
     drawList->AddCircle(
-        Editor::virtualAReal(vertice.pos),  
-        Editor::virtualAReal(VERTEX_RADIUS),
+        posReal,  
+        Editor::virtualAReal(Editor::escalarConFuente(RADIO_VERTICE)),
         colorBorde,
         0,   
-        Editor::virtualAReal(VERTEX_BORDER)
+        Editor::virtualAReal(BORDE_VERTICE)
     );
 
-    /// Escalar y centrar, usando ImGui::CalcTextSize();
+    const ImVec2 tamanoTexto = ImGui::CalcTextSize(vertice.nombre.c_str());
 
-    drawList->AddText({0,0}, colorTexto, vertice.nombre.c_str());
+    const float escala = Editor::virtualAReal(Editor::escalarConFuente(TAMANO_TEXTO_VERTICE)) / std::max(tamanoTexto.x, tamanoTexto.y);
+
+    const ImVec2 escalado = tamanoTexto * escala;
+
+    const ImVec2 posicion = Editor::virtualAReal(vertice.pos);
+
+    drawList->AddText(ImGui::GetFont(), escalado.y, posicion - escalado / 2.0f, colorTexto, vertice.nombre.c_str());
 }
 
 void Grafo::dibujarArista(ImDrawList *drawList, size_t aristaIdx) {
     if (!aristas[aristaIdx]) { return; }
 
     const Arista &arista = *aristas[aristaIdx];
+
+    ImVec2 inicio = Editor::virtualAReal(vertices[arista.inicio]->pos);
+    ImVec2 fin = Editor::virtualAReal(vertices[arista.fin]->pos);
+
+    const auto &tema = Editor::tema();
+
+    ImColor color = tema.borde;
+    if (elementoSeleccionado && !elementoSeleccionado->esVertice && elementoSeleccionado->indice == aristaIdx) {
+        color = tema.borde_selected;
+    } else if (elementoHover && !elementoHover->esVertice && elementoHover->indice == aristaIdx) {
+        color = tema.borde_hover;
+    }
+
+    drawList->AddLine(inicio, fin, color, Editor::virtualAReal(ANCHO_ARISTA));
 }
 
 std::optional<size_t> Grafo::seleccionarVertice(ImVec2 pos) {
@@ -142,7 +205,7 @@ std::optional<size_t> Grafo::seleccionarVertice(ImVec2 pos) {
         if (!vertice) { i++; continue; }
         
         auto d = pos - vertice->pos;
-        if (std::hypot(d.x, d.y) <= (VERTEX_RADIUS + VERTEX_BORDER)) {
+        if (std::hypot(d.x, d.y) <= (RADIO_VERTICE + BORDE_VERTICE)) {
             return i;
         }
         i++;
@@ -163,14 +226,14 @@ std::optional<size_t> Grafo::seleccionarArista(ImVec2 pos) {
         ImVec2 ab = b - a;
         ImVec2 ap = pos - a;
 
-        float t = (ab.x*ap.x + ab.y*ap.y) / ab.x*ab.x + ab.y*ab.y;;
+        float t = (ab.x*ap.x + ab.y*ap.y) / (ab.x*ab.x + ab.y*ab.y);
 
         if (t < 0 || t > 1) { i++; continue; }
 
-        ImVec2 d = pos - t*ab;
+        ImVec2 d = pos - (a + t*ab);
         float distancia = std::hypot(d.x, d.y);
 
-        if (distancia <= EDGE_STROKE) {
+        if (distancia <= ANCHO_ARISTA) {
             return i;
         }
 
@@ -192,32 +255,45 @@ Grafo::Grafo()
       fin{},
       inicioAristaNueva{},
       elementoSeleccionado{},
-      elementoHover{}
+      elementoHover{},
+      mousePos{0,0}
 {}
 
 void Grafo::dibujar() {
     auto *drawList = ImGui::GetWindowDrawList();
 
-    for (int i = 0; i < vertices.size(); i++) {
-        dibujarVertice(drawList, i);
-    }
-
     for (int i = 0; i < aristas.size(); i++) {
         dibujarArista(drawList, i);
+    }
+
+    if (inicioAristaNueva && vertices[*inicioAristaNueva]){
+        ImVec2 inicio = Editor::virtualAReal(vertices[*inicioAristaNueva]->pos);
+        ImVec2 fin = Editor::virtualAReal(mousePos);
+
+        drawList->AddLine(inicio, fin, Editor::tema().borde, Editor::virtualAReal(ANCHO_ARISTA));
+    }
+
+    for (int i = 0; i < vertices.size(); i++) {
+        dibujarVertice(drawList, i);
     }
 }
 
 void Grafo::addVertex(ImVec2 pos) {
     Vertice verticeNuevo = Vertice(pos);
 
+    size_t idx;
     if (verticesVacios.size() > 0) {
-        size_t idx = verticesVacios.back();
+        idx = verticesVacios.back();
         verticesVacios.pop_back();
-
-        vertices[idx] = verticeNuevo;
     } else {
-        vertices.push_back(verticeNuevo);
+        idx = vertices.size();
+        vertices.push_back({});
     }
+    verticeNuevo.nombre = nuevoNombre(idx);
+
+    vertices[idx] = verticeNuevo;
+
+    elementoSeleccionado = {true, idx};
 }
 
 bool Grafo::iniciarArista() {
@@ -242,29 +318,14 @@ bool Grafo::acabarArista() {
     return true;
 }
 
-void Grafo::removeVertex() {
-    if (!elementoSeleccionado || !elementoSeleccionado->esVertice) { return; }
+void inador::Grafo::eliminar() {
+    if (!elementoSeleccionado) { return; }
 
-    size_t vertice = elementoSeleccionado->indice;
-
-    vertices[vertice] = {};
-    verticesVacios.push_back(vertice);
-
-    size_t i = 0;
-    for (auto &arista : aristas) {
-        if (arista) {
-            if (arista->inicio == vertice || arista->fin == vertice) {
-                removeEdgeUnchecked(i);
-            }
-        }
-        i++;
+    if (elementoSeleccionado->esVertice) {
+        eliminarVertice();
+    } else {
+        eliminarArista();
     }
-}
-
-void Grafo::removeEdge() {
-    if (!elementoSeleccionado || elementoSeleccionado->esVertice) { return; }
-
-    removeEdgeUnchecked(elementoSeleccionado->indice);
 }
 
 bool Grafo::seleccionar(ImVec2 posicion) {
@@ -281,6 +342,7 @@ bool Grafo::seleccionar(ImVec2 posicion) {
 }
 
 bool Grafo::hover(ImVec2 posicion) {
+    mousePos = posicion;
     std::optional<size_t> hover = {};
 
     if (hover = seleccionarVertice(posicion)) {
@@ -293,6 +355,6 @@ bool Grafo::hover(ImVec2 posicion) {
     return elementoHover.has_value();
 }
 
-void inador::Grafo::rutaMasRapida() const {
+void Grafo::rutaMasRapida() const {
     throw std::runtime_error("Ruta mas rápida no implementada aún");
 }
