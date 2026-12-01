@@ -4,6 +4,7 @@
 #include <cmath>
 #include <stdexcept>
 #include <algorithm>
+#include <numbers>
 
 #include "editor.hpp"
 #include "grafo.hpp"
@@ -11,6 +12,20 @@
 using std::string;
 using inador::Grafo;
 
+
+namespace {
+    /// @brief  El lado de un cuadrado inscrito en una circunferencia de radio 1.
+    constexpr float SQRT2 = std::numbers::sqrt2;
+
+    const char LETRAS[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+    string nuevoNombre(size_t indice) {
+        char letra = LETRAS[indice % 26];
+        indice /= 26;
+
+        return letra + std::to_string(indice);
+    }
+}
 
 
 // ----------------------------------------------------------------------------------------------------
@@ -75,19 +90,50 @@ void Grafo::removeEdgeUnchecked(size_t arista) {
     if (elementoSeleccionado && !elementoSeleccionado->esVertice) { elementoSeleccionado = {}; }
 }
 
-void Grafo::dibujarVertice(ImDrawList *drawList, const Vertice &vertice) {
+void Grafo::dibujarVertice(ImDrawList *drawList, size_t verticeIdx) {
+    if (!vertices[verticeIdx]) { return; }
+
+    const Vertice &vertice = *vertices[verticeIdx];
+
+    auto &tema = Editor::tema();
+
+    ImColor colorBorde = tema.borde;
+    ImColor colorRelleno = tema.fill;
+    ImColor colorTexto = tema.texto;
+
+    if (elementoSeleccionado && elementoSeleccionado->esVertice && elementoSeleccionado->indice == verticeIdx) {
+        colorBorde = tema.borde_selected;
+        colorRelleno = tema.fill_selected;
+        colorTexto = tema.texto_selected;
+
+    } else if (elementoHover && elementoHover->esVertice && elementoHover->indice == verticeIdx) {
+        colorBorde = tema.borde_hover;
+        colorRelleno = tema.fill_hover;
+        colorTexto = tema.texto_hover;
+    }
+
+    drawList->AddCircleFilled(
+        Editor::virtualAReal(vertice.pos),
+        Editor::virtualAReal(VERTEX_RADIUS),
+        colorRelleno
+    );
     drawList->AddCircle(
         Editor::virtualAReal(vertice.pos),  
         Editor::virtualAReal(VERTEX_RADIUS),
-        Editor::tema().borde,
+        colorBorde,
         0,   
         Editor::virtualAReal(VERTEX_BORDER)
     );
-    ///drawList->addText();
+
+    /// Escalar y centrar, usando ImGui::CalcTextSize();
+
+    drawList->AddText({0,0}, colorTexto, vertice.nombre.c_str());
 }
 
-void Grafo::dibujarArista(ImDrawList *drawList, const Arista &arista) {
+void Grafo::dibujarArista(ImDrawList *drawList, size_t aristaIdx) {
+    if (!aristas[aristaIdx]) { return; }
 
+    const Arista &arista = *aristas[aristaIdx];
 }
 
 std::optional<size_t> Grafo::seleccionarVertice(ImVec2 pos) {
@@ -152,16 +198,12 @@ Grafo::Grafo()
 void Grafo::dibujar() {
     auto *drawList = ImGui::GetWindowDrawList();
 
-    for (const auto &arista : aristas) {
-        if (!arista) { continue; }
-
-        dibujarArista(drawList, *arista);
+    for (int i = 0; i < vertices.size(); i++) {
+        dibujarVertice(drawList, i);
     }
 
-    for (const auto &vertice : vertices) {
-        if (!vertice) { continue; }
-
-        dibujarVertice(drawList, *vertice);
+    for (int i = 0; i < aristas.size(); i++) {
+        dibujarArista(drawList, i);
     }
 }
 

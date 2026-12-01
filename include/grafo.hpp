@@ -59,8 +59,8 @@ class Grafo {
     void removeEdgeFromTable(Arista arista);
     void removeEdgeUnchecked(size_t arista);
 
-    void dibujarVertice(ImDrawList *drawList, const Vertice &vertice);
-    void dibujarArista(ImDrawList *drawList, const Arista &arista);
+    void dibujarVertice(ImDrawList *drawList, size_t verticeIdx);
+    void dibujarArista(ImDrawList *drawList, size_t aristaIdx);
 
     std::optional<size_t> seleccionarVertice(ImVec2 posicion);
     std::optional<size_t> seleccionarArista(ImVec2 posicion);
