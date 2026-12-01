@@ -110,7 +110,7 @@ int main(int, char**) {
 
         Editor::dibujar();
 
-        auto color_fondo = Editor::getColorFondo().Value;
+        auto color_fondo = Editor::tema().fondo.Value;
 
         // Rendering
         ImGui::Render();

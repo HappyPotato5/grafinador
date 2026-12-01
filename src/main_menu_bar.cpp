@@ -58,19 +58,32 @@ void MainMenuBar::fin() {
     noImpl("Fin");
 }
 
-void MainMenuBar::ventanaEstilo() {
-    if (ImGui::BeginPopupModal("Selector de estilo", &enSelectorEstilo, ImGuiWindowFlags_NoResize)) {
-        ImGui::SetWindowSize(Editor::escalarConFuente({300, 150}));
+void MainMenuBar::ventanaTema() {
+    if (ImGui::BeginPopupModal("Selector de tema", &enSelectorTema, ImGuiWindowFlags_NoResize)) {
+        ImGui::SetWindowSize(Editor::escalarConFuente({500, 150}));
+        
+        int * const temaColor = &Editor::instancia()->temaColorNuevo;
+        int * const temaGui = &Editor::instancia()->temaGuiNuevo;
 
-        ImGui::Text("Estilo: "),
-        ImGui::SameLine();
+        const float tamanoTexto = Editor::escalarConFuente(250);
+        const float tamanoCombo = Editor::escalarConFuente(200);
 
-        int *estiloActual = &Editor::instancia()->estiloNuevo;
-        ImGui::Combo("##Estilo:", estiloActual, ESTILOS, 3);
+        ImGui::Text("Tema de color:");
+        ImGui::SameLine(tamanoTexto);
+
+        ImGui::SetNextItemWidth(tamanoCombo);
+        ImGui::Combo("##TemaColor", temaColor, NOMBRES_TEMAS_COLOR, 12);
+
+
+        ImGui::Text("Tema de interfaz:");
+        ImGui::SameLine(tamanoTexto);
+
+        ImGui::SetNextItemWidth(tamanoCombo);
+        ImGui::Combo("##TemaInterfaz", temaGui, NOMBRES_TEMAS_GUI, 3);
 
         Editor::actualizarEstilo();
 
-        if (!enSelectorEstilo) {
+        if (!enSelectorTema) {
             ImGui::CloseCurrentPopup();
         }
 
@@ -85,7 +98,8 @@ void MainMenuBar::ventanaTamanoFuente() {
         ImGui::Text("Tamaño: ");
         ImGui::SameLine();
 
-        ImGui::InputFloat("##Tamaño IN", &Editor::instancia()->tamanoFuente);
+        ImGui::SetNextItemWidth(Editor::escalarConFuente(100));
+        ImGui::InputFloat("##Tamaño IN", &Editor::instancia()->tamanoFuente, 0, 0, "%g");
         Editor::actualizarEstilo();
 
         if (!enSelectorFuente) {
@@ -114,12 +128,12 @@ void MainMenuBar::ventanaTutorial() {
 
 MainMenuBar::MainMenuBar() 
     : enTutorial(false),
-      enSelectorEstilo(false),
+      enSelectorTema(false),
       enSelectorFuente(false)
 {}
 
 void MainMenuBar::draw() {
-    bool abrirPopupEstilo = false;
+    bool abrirPopupTema = false;
     bool abrirPopupFuente = false;
 
     if (ImGui::BeginMainMenuBar()) {
@@ -159,8 +173,8 @@ void MainMenuBar::draw() {
         } 
 
         if(ImGui::BeginMenu("Ventana")) {
-            if (ImGui::MenuItem("Estilo")) { abrirPopupEstilo = true; }
-            tooltip("Permite elegir si usar modo oscuro o modo claro");
+            if (ImGui::MenuItem("Tema")) { abrirPopupTema = true; }
+            tooltip("Permite elegir el tema de colores y el tema de interfaz");
 
             if (ImGui::MenuItem("Tamaño fuente")) { abrirPopupFuente = true; }
             tooltip("Permite hacer la letra más grande o pequeña");
@@ -178,9 +192,9 @@ void MainMenuBar::draw() {
         ImGui::EndMainMenuBar();
     }
 
-    if (abrirPopupEstilo) {
-        ImGui::OpenPopup("Selector de estilo");
-        enSelectorEstilo = true;
+    if (abrirPopupTema) {
+        ImGui::OpenPopup("Selector de tema");
+        enSelectorTema = true;
     }
 
     if (abrirPopupFuente) {
@@ -190,6 +204,6 @@ void MainMenuBar::draw() {
 
     // Ventanas secundarias
     ventanaTutorial();
-    ventanaEstilo();
+    ventanaTema();
     ventanaTamanoFuente();
 }

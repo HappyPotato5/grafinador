@@ -10,18 +10,12 @@
 
 using std::string;
 using inador::Grafo;
-using inador::IdVertice;
-using inador::IdArista;
 
 
 
 // ----------------------------------------------------------------------------------------------------
 // Private
 // ----------------------------------------------------------------------------------------------------
-
-
-IdVertice::IdVertice(size_t indice, size_t generacion) : indice(indice), generacion(generacion) {}
-IdArista::IdArista  (size_t indice, size_t generacion) : indice(indice), generacion(generacion) {}
 
 Grafo::Vertice::Vertice(ImVec2 pos) 
     : pos(pos),
@@ -36,9 +30,24 @@ inador::Grafo::Arista::Arista(size_t inicio, size_t fin)
       peso(1.0f)
 {}
 
+void Grafo::addEdge(size_t inicio, size_t fin) {
+    Arista aristaNueva = Arista(inicio, fin);
+    
+    vertices[inicio]->salientes.push_back(fin);
+    vertices[fin]->entrantes.push_back(inicio);
+
+    if (aristasVacias.size() > 0) {
+        size_t idx = aristasVacias.back();
+        aristasVacias.pop_back();
+        aristas[idx] = aristaNueva;
+    } else {
+        aristas.push_back(aristaNueva);
+    }
+}
+
 void inador::Grafo::removeEdgeFromTable(Arista arista) {
-    auto &inicio = vertices[arista.inicio].dato;
-    auto &fin = vertices[arista.fin].dato;
+    auto &inicio = vertices[arista.inicio];
+    auto &fin = vertices[arista.fin];
 
     if (inicio) {
         auto aEliminar = std::find(inicio->salientes.cbegin(), inicio->salientes.cend(), arista.fin);
@@ -55,22 +64,22 @@ void inador::Grafo::removeEdgeFromTable(Arista arista) {
 }
 
 void Grafo::removeEdgeUnchecked(size_t arista) {
-    auto &a = aristas[arista].dato;
+    auto &a = aristas[arista];
 
     if (a) {
         removeEdgeFromTable(a.value());
     }
 
-    aristas[arista].dato = {};
-    aristas[arista].generacion++;
+    aristas[arista]= {};
     aristasVacias.push_back(arista);
+    if (elementoSeleccionado && !elementoSeleccionado->esVertice) { elementoSeleccionado = {}; }
 }
 
 void Grafo::dibujarVertice(ImDrawList *drawList, const Vertice &vertice) {
     drawList->AddCircle(
         Editor::virtualAReal(vertice.pos),  
         Editor::virtualAReal(VERTEX_RADIUS),
-        Editor::colorComplementario(),
+        Editor::tema().borde,
         0,   
         Editor::virtualAReal(VERTEX_BORDER)
     );
@@ -81,117 +90,27 @@ void Grafo::dibujarArista(ImDrawList *drawList, const Arista &arista) {
 
 }
 
-// ----------------------------------------------------------------------------------------------------
-// Public
-// ----------------------------------------------------------------------------------------------------
-
-Grafo::Grafo()
-    : vertices(),
-      aristas(),
-      verticesVacios(),
-      aristasVacias()
-{}
-
-void Grafo::dibujar() {
-    auto *drawList = ImGui::GetWindowDrawList();
-
-    for (const auto &entrada : vertices) {
-        if (!entrada.dato) { continue; }
-
-        dibujarVertice(drawList, *entrada.dato);
-    }
-
-    for (const auto &entrada : aristas) {
-        if (!entrada.dato) { continue; }
-
-        dibujarArista(drawList, *entrada.dato);
-    }
-}
-
-IdVertice Grafo::addVertex(ImVec2 pos) {
-    Vertice verticeNuevo = Vertice(pos);
-
-    size_t idx = 0;
-    if (verticesVacios.size() > 0) {
-        idx = verticesVacios.back();
-        verticesVacios.pop_back();
-
-        vertices[idx].dato = verticeNuevo;
-    } else {
-        idx = vertices.size();
-        vertices.push_back({verticeNuevo, 0});
-    }
-
-    return IdVertice(idx, vertices[idx].generacion);
-}
-
-IdArista Grafo::addEdge(IdVertice inicio, IdVertice fin) {
-    Arista aristaNueva = Arista(inicio.indice, fin.indice);
-    
-    vertices[inicio.indice].dato->salientes.push_back(fin.indice);
-    vertices[fin.indice].dato->entrantes.push_back(inicio.indice);
-
-    size_t idx = 0;
-    if (aristasVacias.size() > 0) {
-        idx = aristasVacias.back();
-        aristasVacias.pop_back();
-        aristas[idx].dato = aristaNueva;
-    } else {
-        idx = aristas.size();
-        aristas.push_back({aristaNueva, 0});
-    }
-    return IdArista(idx, aristas[idx].generacion);
-}
-
-void Grafo::removeVertex(IdVertice vertice) {
-    if (vertice.generacion != vertices[vertice.indice].generacion) { return; }
-
-    vertices[vertice.indice].dato = {};
-    vertices[vertice.indice].generacion++;
-    verticesVacios.push_back(vertice.indice);
-
+std::optional<size_t> Grafo::seleccionarVertice(ImVec2 pos) {
     size_t i = 0;
-    for (auto &arista : aristas) {
-        if (arista.dato) {
-            auto dato = arista.dato.value();
-
-            if (dato.inicio == vertice.indice || dato.fin == vertice.indice) {
-                removeEdgeUnchecked(i);
-            }
-        }
-        i++;
-    }
-}
-
-void Grafo::removeEdge(IdArista arista) {
-    if (arista.generacion != aristas[arista.indice].generacion) { return; }
-
-    removeEdgeUnchecked(arista.indice);
-}
-
-std::optional<IdVertice> Grafo::seleccionarVertice(ImVec2 pos) {
-    size_t i = 0;
-    for (const auto &ranura : vertices) {
-        auto vertice = ranura.dato;
+    for (const auto &vertice : vertices) {
         if (!vertice) { i++; continue; }
         
         auto d = pos - vertice->pos;
         if (std::hypot(d.x, d.y) <= (VERTEX_RADIUS + VERTEX_BORDER)) {
-            return IdVertice(i, ranura.generacion);
+            return i;
         }
         i++;
     }
     return {};
 }
 
-std::optional<IdArista> Grafo::seleccionarArista(ImVec2 pos) {
+std::optional<size_t> Grafo::seleccionarArista(ImVec2 pos) {
     size_t i = 0;
-    for (const auto &ranura : aristas) {
-        auto arista = ranura.dato;
+    for (const auto &arista : aristas) {
         if (!arista) { i++; continue; }
 
-        ImVec2 a = vertices[arista->inicio].dato->pos;
-        ImVec2 b = vertices[arista->fin].dato->pos;
+        ImVec2 a = vertices[arista->inicio]->pos;
+        ImVec2 b = vertices[arista->fin]->pos;
 
         if (a == b) { i++; continue; }
 
@@ -206,12 +125,130 @@ std::optional<IdArista> Grafo::seleccionarArista(ImVec2 pos) {
         float distancia = std::hypot(d.x, d.y);
 
         if (distancia <= EDGE_STROKE) {
-            return IdArista(i, ranura.generacion);
+            return i;
         }
 
         i++;
     }
     return {};
+}
+
+// ----------------------------------------------------------------------------------------------------
+// Public
+// ----------------------------------------------------------------------------------------------------
+
+Grafo::Grafo()
+    : vertices(),
+      aristas(),
+      verticesVacios(),
+      aristasVacias(),
+      inicio{},
+      fin{},
+      inicioAristaNueva{},
+      elementoSeleccionado{},
+      elementoHover{}
+{}
+
+void Grafo::dibujar() {
+    auto *drawList = ImGui::GetWindowDrawList();
+
+    for (const auto &arista : aristas) {
+        if (!arista) { continue; }
+
+        dibujarArista(drawList, *arista);
+    }
+
+    for (const auto &vertice : vertices) {
+        if (!vertice) { continue; }
+
+        dibujarVertice(drawList, *vertice);
+    }
+}
+
+void Grafo::addVertex(ImVec2 pos) {
+    Vertice verticeNuevo = Vertice(pos);
+
+    if (verticesVacios.size() > 0) {
+        size_t idx = verticesVacios.back();
+        verticesVacios.pop_back();
+
+        vertices[idx] = verticeNuevo;
+    } else {
+        vertices.push_back(verticeNuevo);
+    }
+}
+
+bool Grafo::iniciarArista() {
+    if (!elementoHover || !elementoHover->esVertice) { 
+        inicioAristaNueva = {};
+        return false;
+    }
+
+    inicioAristaNueva = elementoHover->indice;
+    return true;
+}
+
+bool Grafo::acabarArista() {
+    if (!elementoHover || !elementoHover->esVertice || !inicioAristaNueva || inicioAristaNueva.value() == elementoHover->indice) {
+        inicioAristaNueva = {};
+        return false;
+    }
+    addEdge(inicioAristaNueva.value(), elementoHover->indice);
+
+    inicioAristaNueva = {};
+
+    return true;
+}
+
+void Grafo::removeVertex() {
+    if (!elementoSeleccionado || !elementoSeleccionado->esVertice) { return; }
+
+    size_t vertice = elementoSeleccionado->indice;
+
+    vertices[vertice] = {};
+    verticesVacios.push_back(vertice);
+
+    size_t i = 0;
+    for (auto &arista : aristas) {
+        if (arista) {
+            if (arista->inicio == vertice || arista->fin == vertice) {
+                removeEdgeUnchecked(i);
+            }
+        }
+        i++;
+    }
+}
+
+void Grafo::removeEdge() {
+    if (!elementoSeleccionado || elementoSeleccionado->esVertice) { return; }
+
+    removeEdgeUnchecked(elementoSeleccionado->indice);
+}
+
+bool Grafo::seleccionar(ImVec2 posicion) {
+    std::optional<size_t> seleccionado = {};
+
+    if (seleccionado = seleccionarVertice(posicion)) {
+        elementoSeleccionado = Elemento{true, seleccionado.value()};
+    } else if (seleccionado = seleccionarArista(posicion)) {
+        elementoSeleccionado = Elemento{false, seleccionado.value()};
+    } else {
+        elementoSeleccionado = {};
+    }
+    return elementoSeleccionado.has_value();
+}
+
+bool Grafo::hover(ImVec2 posicion) {
+    std::optional<size_t> hover = {};
+
+    if (hover = seleccionarVertice(posicion)) {
+        elementoHover = Elemento{true, hover.value()};
+    } else if (hover = seleccionarArista(posicion)) {
+        elementoHover = Elemento{false, hover.value()};
+    } else {
+        elementoHover = {};
+    }
+    return elementoHover.has_value();
 }
 
 void inador::Grafo::rutaMasRapida() const {

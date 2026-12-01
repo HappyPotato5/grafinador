@@ -58,6 +58,7 @@ add_executable(grafinador
     src/editor.cpp
     src/main_menu_bar.cpp
     src/grafo.cpp
+    src/paleta.cpp
 )
 
 target_include_directories(grafinador

@@ -14,33 +14,10 @@ namespace inador {
 class Grafo;
 
 
-class IdVertice {
-    friend Grafo;
-    size_t indice;
-    size_t generacion;
-
-    IdVertice(size_t indice, size_t generacion);
-};
-
-class IdArista {
-    friend Grafo;
-    size_t indice;
-    size_t generacion;
-
-    IdArista(size_t indice, size_t generacion);
-};
-
-
 class Grafo {
     const float VERTEX_RADIUS = 50.0f;
     const float VERTEX_BORDER = 8.0f;
     const float EDGE_STROKE = 8.0f;
-
-    template <typename T>
-    struct Ranura {
-        std::optional<T> dato;
-        size_t generacion;
-    };
 
     struct Vertice {
         ImVec2 pos;
@@ -58,11 +35,26 @@ class Grafo {
         Arista(size_t inicio, size_t fin);
     };
 
-    std::vector<Ranura<Vertice>> vertices;
-    std::vector<Ranura<Arista>> aristas;
+    struct Elemento {
+        bool esVertice;
+        size_t indice;
+    };
+
+    std::optional<size_t> inicio;
+    std::optional<size_t> fin;
+
+    std::optional<size_t> inicioAristaNueva;
+    
+    std::optional<Elemento> elementoSeleccionado;
+    std::optional<Elemento> elementoHover;
+
+    std::vector<std::optional<Vertice>> vertices;
+    std::vector<std::optional<Arista>> aristas;
 
     std::vector<size_t> verticesVacios;
     std::vector<size_t> aristasVacias;
+
+    void addEdge(size_t inicio, size_t fin);
 
     void removeEdgeFromTable(Arista arista);
     void removeEdgeUnchecked(size_t arista);
@@ -70,19 +62,23 @@ class Grafo {
     void dibujarVertice(ImDrawList *drawList, const Vertice &vertice);
     void dibujarArista(ImDrawList *drawList, const Arista &arista);
 
+    std::optional<size_t> seleccionarVertice(ImVec2 posicion);
+    std::optional<size_t> seleccionarArista(ImVec2 posicion);
+
   public:
     Grafo();
 
     void dibujar();
 
-    IdVertice addVertex(ImVec2 pos);
-    IdArista addEdge(IdVertice inicio, IdVertice fin);
+    void addVertex(ImVec2 pos);
+    bool iniciarArista();
+    bool acabarArista();
 
-    void removeVertex(IdVertice vertice);
-    void removeEdge(IdArista arista);
+    void removeVertex();
+    void removeEdge();
 
-    std::optional<IdVertice> seleccionarVertice(ImVec2 pos);
-    std::optional<IdArista> seleccionarArista(ImVec2 pos);
+    bool seleccionar(ImVec2 pos);
+    bool hover(ImVec2 pos);
 
     void rutaMasRapida() const;
 };
