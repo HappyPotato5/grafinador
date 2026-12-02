@@ -17,6 +17,13 @@
 using namespace inador;
 
 
+// NO TOCAR
+//
+// Este fichero esta basado en la plantilla de proyecto de Dear ImGui, con algunas modificaciones.
+//
+// Esta basado especificamente en el ejemplo para el backend de glfw+opengl3.
+
+
 static void glfw_error_callback(int error, const char* description) {
     fprintf(stderr, "GLFW Error %d: %s\n", error, description);
 }

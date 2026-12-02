@@ -12,9 +12,17 @@ using inador::Editor;
 
 
 namespace {
+    /// @brief La velocidad de zoom.
     constexpr float ZOOM_SPEED = 0.1f;
-    constexpr float ZOOM_MIN= 0.1f;
-    constexpr float ZOOM_MAX= 5.0f;
+
+    /// @brief El zoom mínimo.
+    constexpr float ZOOM_MIN = 0.1f;
+
+    /// @brief El zoom máximo.
+    constexpr float ZOOM_MAX = 5.0f;
+
+    /// @brief El tiempo mínimo, en segundos, que se debe mantener el click para mover un vértice, o la cámara.
+    constexpr float TIEMPO_MIN_MOVER = 0.05f;
 }
 
 
@@ -28,7 +36,11 @@ Editor::Editor()
     : menuBar(),
       grafo(),
       temaColorActual(TEMA_COLOR_POR_DEFECTO),
-      temaGuiActual((TemaGui)0),
+      
+      temaGuiActual((TemaGui)0), // NO CAMBIAR ESTA LINEA
+
+      tiempoClick(0.0f),
+      verticeSeleccionado(false),
       temaColorNuevo((int)TEMA_COLOR_POR_DEFECTO),
       temaGuiNuevo(0),
       pos{0,0},
@@ -78,7 +90,20 @@ void Editor::dibujar_() {
     ImGui::InvisibleButton("Workspace", workspaceSize);
 
     if (ImGui::IsItemClicked()) {
-        grafo.seleccionar(posVirtRaton);
+        verticeSeleccionado = grafo.seleccionar(posVirtRaton);
+        tiempoClick = 0.0f;
+
+    } else if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+        tiempoClick += ImGui::GetIO().DeltaTime;
+
+        if (tiempoClick > TIEMPO_MIN_MOVER) {
+            if (verticeSeleccionado) {
+                grafo.mover(ImGui::GetIO().MouseDelta / zoom);
+
+            } else {
+                pos += ImGui::GetIO().MouseDelta;
+            }
+        }
     }
 
     if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {

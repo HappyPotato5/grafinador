@@ -14,10 +14,21 @@ using inador::Grafo;
 
 
 namespace {
-    /// ESCALAR CON FUENTE
+    /// @attention ESCALAR CON FUENTE
+    /// @brief El radio de todos los vértices (virtual).
     constexpr float RADIO_VERTICE = 50.0f;
+
+    /// @brief El borde de todos los vértices (virtual).
     constexpr float BORDE_VERTICE = 8.0f;
+
+    /// @brief El ancho de todas las aristas (virtual).
     constexpr float ANCHO_ARISTA = 8.0f;
+
+    /// @brief La escala que se aplica al texto.
+    ///
+    /// Esto es méramente estético.
+    ///
+    /// Sirve para hacer que el texto sea más pequeño que el cuadrado de texto del vértice.
     constexpr float ESCALA_TEXTO = 0.8f;
 
 
@@ -28,10 +39,16 @@ namespace {
     /// Por lo que para una circunferencia de radio RADIO_VERTICE es sqrt(2)*RADIO_VERTICE.
     ///
     /// La escala es una decision estilistica.
+    ///
+    /// @brief El tamaño de la caja de texto circunscrita en todos los vértices.
     constexpr float TAMANO_TEXTO_VERTICE = std::numbers::sqrt2 * RADIO_VERTICE * ESCALA_TEXTO;
 
+    /// @brief Trivial.
     const char LETRAS[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
+    /// @brief Crea un nuevo nombre, segun el Índice. Con el formato "[A-Z][0-9]+".
+    /// @param indice El índice del vértice nuevo.
+    /// @return El nuevo nombre para el vértice.
     string nuevoNombre(size_t indice) {
         char letra = LETRAS[indice % 26];
         indice /= 26;
@@ -179,6 +196,7 @@ void Grafo::dibujarVertice(ImDrawList *drawList, size_t verticeIdx) {
     drawList->AddText(ImGui::GetFont(), escalado.y, posicion - escalado / 2.0f, colorTexto, vertice.nombre.c_str());
 }
 
+// TODO: Gestionar el caso cuando hay multiples aristas entre la misma pareja de nodos.
 void Grafo::dibujarArista(ImDrawList *drawList, size_t aristaIdx) {
     if (!aristas[aristaIdx]) { return; }
 
@@ -199,12 +217,12 @@ void Grafo::dibujarArista(ImDrawList *drawList, size_t aristaIdx) {
     drawList->AddLine(inicio, fin, color, Editor::virtualAReal(ANCHO_ARISTA));
 }
 
-std::optional<size_t> Grafo::seleccionarVertice(ImVec2 pos) {
+std::optional<size_t> Grafo::seleccionarVertice() const {
     size_t i = 0;
     for (const auto &vertice : vertices) {
         if (!vertice) { i++; continue; }
         
-        auto d = pos - vertice->pos;
+        auto d = mousePos - vertice->pos;
         if (std::hypot(d.x, d.y) <= (RADIO_VERTICE + BORDE_VERTICE)) {
             return i;
         }
@@ -213,7 +231,7 @@ std::optional<size_t> Grafo::seleccionarVertice(ImVec2 pos) {
     return {};
 }
 
-std::optional<size_t> Grafo::seleccionarArista(ImVec2 pos) {
+std::optional<size_t> Grafo::seleccionarArista() const {
     size_t i = 0;
     for (const auto &arista : aristas) {
         if (!arista) { i++; continue; }
@@ -224,13 +242,13 @@ std::optional<size_t> Grafo::seleccionarArista(ImVec2 pos) {
         if (a == b) { i++; continue; }
 
         ImVec2 ab = b - a;
-        ImVec2 ap = pos - a;
+        ImVec2 ap = mousePos - a;
 
         float t = (ab.x*ap.x + ab.y*ap.y) / (ab.x*ab.x + ab.y*ab.y);
 
         if (t < 0 || t > 1) { i++; continue; }
 
-        ImVec2 d = pos - (a + t*ab);
+        ImVec2 d = mousePos - (a + t*ab);
         float distancia = std::hypot(d.x, d.y);
 
         if (distancia <= ANCHO_ARISTA) {
@@ -328,31 +346,38 @@ void inador::Grafo::eliminar() {
     }
 }
 
-bool Grafo::seleccionar(ImVec2 posicion) {
-    std::optional<size_t> seleccionado = {};
-
-    if (seleccionado = seleccionarVertice(posicion)) {
-        elementoSeleccionado = Elemento{true, seleccionado.value()};
-    } else if (seleccionado = seleccionarArista(posicion)) {
-        elementoSeleccionado = Elemento{false, seleccionado.value()};
-    } else {
-        elementoSeleccionado = {};
-    }
-    return elementoSeleccionado.has_value();
-}
-
 bool Grafo::hover(ImVec2 posicion) {
     mousePos = posicion;
-    std::optional<size_t> hover = {};
 
-    if (hover = seleccionarVertice(posicion)) {
+    if (auto hover = seleccionarVertice()) {
         elementoHover = Elemento{true, hover.value()};
-    } else if (hover = seleccionarArista(posicion)) {
+    } else if (hover = seleccionarArista()) {
         elementoHover = Elemento{false, hover.value()};
     } else {
         elementoHover = {};
     }
     return elementoHover.has_value();
+}
+
+bool Grafo::seleccionar(ImVec2 posicion) {
+    mousePos = posicion;
+
+    if (auto seleccionado = seleccionarVertice()) {
+        elementoSeleccionado = Elemento{true, seleccionado.value()};
+    } else if (seleccionado = seleccionarArista()) {
+        elementoSeleccionado = Elemento{false, seleccionado.value()};
+    } else {
+        elementoSeleccionado = {};
+    }
+    elementoHover = elementoSeleccionado;
+
+    return elementoSeleccionado.has_value();
+}
+
+void inador::Grafo::mover(ImVec2 delta) {
+    if (elementoSeleccionado && elementoSeleccionado->esVertice) {
+        vertices[elementoSeleccionado->indice]->pos += delta;
+    }
 }
 
 void Grafo::rutaMasRapida() const {
