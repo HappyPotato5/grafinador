@@ -63,15 +63,16 @@ void Editor::dibujar_() {
         | ImGuiWindowFlags_NoBackground
     );
 
+    const bool enLienzo = ImGui::IsWindowHovered();
     ImVec2 nuevaPos = realAVirtual_(ImGui::GetMousePos());
 
-    if (nuevaPos != posVirtRaton) {
+    if (enLienzo && nuevaPos != posVirtRaton) {
         grafo.hover(nuevaPos);
         posVirtRaton = nuevaPos;
     }
 
     const float mouseWheel = ImGui::GetIO().MouseWheel;
-    if (mouseWheel != 0.0f) {
+    if (enLienzo && mouseWheel != 0.0f) {
         float change;
 
         if (mouseWheel > 0.0f) {
@@ -93,7 +94,7 @@ void Editor::dibujar_() {
         verticeSeleccionado = grafo.seleccionar(posVirtRaton);
         tiempoClick = 0.0f;
 
-    } else if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+    } else if (ImGui::IsItemActive()) {
         tiempoClick += ImGui::GetIO().DeltaTime;
 
         if (tiempoClick > TIEMPO_MIN_MOVER) {
@@ -107,14 +108,17 @@ void Editor::dibujar_() {
     }
 
     if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
-        grafo.addVertex(posVirtRaton);
+        if (!grafo.iniciarEdicionPeso(posVirtRaton)) {
+            grafo.addVertex(posVirtRaton);
+        }
     }
 
-    if (ImGui::IsKeyPressed(ImGuiKey_Backspace, false) || ImGui::IsKeyPressed(ImGuiKey_Delete, false)) {
+    if (!ImGui::GetIO().WantTextInput
+        && (ImGui::IsKeyPressed(ImGuiKey_Backspace, false) || ImGui::IsKeyPressed(ImGuiKey_Delete, false))) {
         grafo.eliminar();
     }
 
-    if (ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
+    if (ImGui::IsItemHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
         grafo.iniciarArista();
     }
 
@@ -197,3 +201,5 @@ float Editor::realAVirtual(float real) { return instancia()->realAVirtual_(real)
 ImVec2 Editor::escalarConFuente(ImVec2 tamano) { return instancia()->escalarConFuente_(tamano); }
 
 float inador::Editor::escalarConFuente(float tamano) { return instancia()->escalarConFuente_(tamano); }
+
+inador::Grafo &Editor::obtenerGrafo() { return instancia()->grafo; }

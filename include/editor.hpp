@@ -50,7 +50,7 @@ class Editor {
     /// Se podria decir que esta es la verdadera función "main" del programa. 
     void dibujar_();
 
-    /// @brief Actualiza el estiloa ctual en base a temaColor nuevo y temaGuiNuevo.
+    /// @brief Actualiza el estilo actual en base a temaColor nuevo y temaGuiNuevo.
     void actualizarEstilo_();
 
     /// @brief Convierte una POSICION virtual, a real.
@@ -157,6 +157,10 @@ class Editor {
     /// @param tamano El tamaño escalar de un elemento que contiene texto.
     /// @return El escalar escalado al tamaño actual del texto.
     static float escalarConFuente(float tamano);
+
+    /// @brief Obtiene una referencia al grafo del editor.
+    /// @return Una referencia al grafo actual.
+    static Grafo &obtenerGrafo();
 };
 
 

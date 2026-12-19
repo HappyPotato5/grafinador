@@ -37,9 +37,10 @@ struct PaletaColores {
     ImColor borde, borde_hover, borde_selected, 
             fill , fill_hover , fill_selected ,
             texto , texto_hover , texto_selected,
-            fondo;
+            fondo,
+            ruta_borde, ruta_fill, ruta_texto;
 
-    PaletaColores(const std::array<const char* const, 10> &hexs);
+    PaletaColores(const std::array<const char* const, 13> &hexs);
     
     static const PaletaColores &tema(TemaColor tema);
 };
