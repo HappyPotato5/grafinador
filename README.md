@@ -79,6 +79,12 @@ cmake --build build
 
 3. El **ejecutable** se encuentra dentro del directorio *build*.
 
+## La herramienta mk
+
+El programa viene con la utilidad `./mk` que facilita acciones recurrentes sobre el codigo, como llamar a clang-format, compilar, limpiar...
+
+Pudes ver su uso proporcionandole la opción `-h` o `--help`;
+
 ## Documentación completa
 
 Puede obtener la **documentación completa** ejecutando [Doxygen](https://www.doxygen.nl) con la configuracion del fichero "Doxygen".
