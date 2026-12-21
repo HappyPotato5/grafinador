@@ -1,72 +1,171 @@
 #ifndef GRAFO_HPP
 #define GRAFO_HPP
 
-#include <vector>
-#include <string>
 #include <optional>
-#include <unordered_map>
+#include <sstream>
+#include <string>
+#include <vector>
 
 #include "imgui.h"
 
-
 namespace inador {
-
 
 /// @brief Un grafo.
 class Grafo {
-    
-    public:
-    /// @brief Resultado del cálculo de la ruta óptima (Dijkstra) entre inicio y fin.
+   public:
+    /// @brief Resultado del cálculo de la ruta óptima (Dijkstra) entre inicio y
+    /// fin.
     struct ResultadoRuta {
+        /// @brief Si se llegó a calcular (false si faltan inicio o fin, o los
+        /// datos no eran válidos).
         bool calculada = false;
+
+        /// @brief Si existe una ruta entre inicio y fin.
         bool encontrada = false;
+
+        /// @brief Nombre del vértice de inicio.
         std::string nombreInicio;
+
+        /// @brief Nombre del vértice de fin.
         std::string nombreFin;
+
+        /// @brief Nombres de los vértices del camino, de inicio a fin.
         std::vector<std::string> nombresCamino;
+
+        /// @brief Pesos de las aristas del camino, en orden.
         std::vector<float> pesosCamino;
+
+        /// @brief Suma de los pesos del camino.
         double pesoTotal = 0.0;
+
+        /// @brief Descripción del problema si no se pudo calcular.
         std::string mensajeError;
     };
 
-  private:
-    
+   private:
     /// @brief Un vértice.
     struct Vertice {
+        /// @brief Posición (virtual) del centro del vértice.
         ImVec2 pos;
+
+        /// @brief Vértices desde los que llega una arista a este (uno por
+        /// arista).
         std::vector<size_t> entrantes;
+
+        /// @brief Vértices a los que llega una arista desde este (uno por
+        /// arista).
         std::vector<size_t> salientes;
+
+        /// @brief Nombre mostrado dentro del vértice.
         std::string nombre;
 
+        /// @brief Crea un vértice sin aristas en la posición dada.
         Vertice(ImVec2 posicionVirtual);
     };
 
     /// @brief Una arista.
     struct Arista {
+        /// @brief Índices de los vértices de origen y de destino. Son iguales
+        /// en una arista circular.
         size_t inicio, fin;
-        float peso;
 
+        /// @brief Peso de la arista.
+        float peso{1.0F};
+
+        /// @brief Crea una arista con el peso por defecto.
         Arista(size_t inicio, size_t fin);
     };
 
+    /// @brief Datos leídos de un archivo .graf antes de validarlos.
+    struct DatosCarga {
+        /// @brief Vértices leídos.
+        std::vector<Vertice> vertices;
+
+        /// @brief Aristas leídas.
+        std::vector<Arista> aristas;
+
+        /// @brief Índice del vértice de inicio, si lo hay.
+        std::optional<size_t> inicio;
+
+        /// @brief Índice del vértice de fin, si lo hay.
+        std::optional<size_t> fin;
+
+        /// @brief Si el grafo leído es dirigido.
+        bool dirigido{true};
+    };
+
+    /// @brief Procesa una línea de un .graf; false (y error) si es inválida.
+    static bool procesarLineaGraf(const std::string& tipo,
+                                  std::istringstream& flujo, size_t numLinea,
+                                  DatosCarga& datos, std::string& error);
+
+    /// @brief Valida y aplica el peso editado; cierra el popup si es válido.
+    void confirmarPeso();
+
+    /// @brief Valida índices y vértices de inicio/fin de los datos leídos.
+    static bool validarDatosCarga(const DatosCarga& datos, std::string& error);
+
     /// @brief Un elemento que puede ser una arista o un vertice.
     struct Elemento {
+        /// @brief true si es un vértice, false si es una arista.
         bool esVertice;
+
+        /// @brief Índice del elemento en vertices o en aristas, según
+        /// esVertice.
         size_t indice;
     };
 
-    /// @brief Geometría (en coordenadas virtuales) de una arista como curva de Bézier cuadrática.
+    /// @brief Geometría (en coordenadas virtuales) de una arista como curva de
+    /// Bézier cuadrática.
     struct CurvaArista {
+        /// @brief Puntos de la curva: inicio, control y fin. Si no es curva, p1
+        /// es el punto medio.
         ImVec2 p0, p1, p2;
+
+        /// @brief false si la arista es un segmento recto.
         bool esCurva;
     };
 
-    /// @brief Geometría (en coordenadas virtuales) de la etiqueta de peso de una arista.
-    struct CajaPeso {
+    /// @brief Geometría (en coordenadas virtuales) de una arista circular (de
+    /// un vértice a sí mismo).
+    ///
+    /// Es un arco de circunferencia que sale y vuelve al vértice (de anguloIni
+    /// a anguloFin, en sentido creciente). Varios bucles del mismo vértice se
+    /// anidan, cada uno más grande que el anterior.
+    struct Bucle {
+        /// @brief Centro de la circunferencia del bucle.
         ImVec2 centro;
+
+        /// @brief Radio de la circunferencia del bucle.
+        float radio;
+
+        /// @brief Ángulos (rad) en los que el arco empieza y acaba, en el borde
+        /// del vértice. La flecha está en anguloFin.
+        float anguloIni, anguloFin;
+
+        /// @brief Punto del arco más alejado del vértice.
+        ImVec2 exterior;
+    };
+
+    /// @brief Geometría (en coordenadas virtuales) de la etiqueta de peso de
+    /// una arista.
+    struct CajaPeso {
+        /// @brief Centro de la caja.
+        ImVec2 centro;
+
+        /// @brief Mitad del ancho y del alto de la caja.
         ImVec2 mitadTamano;
+
+        /// @brief Alto del texto.
         float altoTexto;
+
+        /// @brief Ancho del texto.
         float anchoTexto;
+
+        /// @brief El peso formateado.
         std::string texto;
+
+        /// @brief false si la arista es demasiado corta para mostrar su peso.
         bool visible;
     };
 
@@ -78,53 +177,64 @@ class Grafo {
 
     /// @brief El inicio de una nueva arista, si se esta creando una.
     std::optional<size_t> inicioAristaNueva;
-    
+
     /// @brief El elemento seleccionado actualmente, si lo hay.
     std::optional<Elemento> elementoSeleccionado;
 
-    /// @brief El elemento sobre el que se encuentra el ratón en este momento, si lo hay.
+    /// @brief El elemento sobre el que se encuentra el ratón en este momento,
+    /// si lo hay.
     std::optional<Elemento> elementoHover;
 
     /// @brief Todos los vértices del grafo.
     ///
-    /// Cada índice de un vértice, es un índice de esta lista. Ese índice se corresponde a una celda que puede o no contener un vértice.
+    /// Cada índice de un vértice, es un índice de esta lista. Ese índice se
+    /// corresponde a una celda que puede o no contener un vértice.
     ///
-    /// Esto se hace para que al eliminar un vértice, no se desplacen el resto y cambien sus índices, invalidando un montón de índices.
+    /// Esto se hace para que al eliminar un vértice, no se desplacen el resto y
+    /// cambien sus índices, invalidando un montón de índices.
     std::vector<std::optional<Vertice>> vertices;
 
     /// @brief Todas las aristas del grafo.
     ///
-    /// Cada índice de una arista, es un índice de esta lista. Ese índice se corresponde a una celda que puede o no contener una arista.
+    /// Cada índice de una arista, es un índice de esta lista. Ese índice se
+    /// corresponde a una celda que puede o no contener una arista.
     ///
-    /// Esto se hace para que al eliminar una arista, no se desplacen el resto y cambien sus índices, invalidando un montón de índices.
+    /// Esto se hace para que al eliminar una arista, no se desplacen el resto y
+    /// cambien sus índices, invalidando un montón de índices.
     std::vector<std::optional<Arista>> aristas;
 
-    /// @brief Stack de índices de vértice, que son celdas vacías. Se consumen al añadir un vértice.
+    /// @brief Stack de índices de vértice, que son celdas vacías. Se consumen
+    /// al añadir un vértice.
     std::vector<size_t> verticesVacios;
 
-    /// @brief Stack de índices de arista, que son celdas vacías. Se consumen al añadir una arista.
+    /// @brief Stack de índices de arista, que son celdas vacías. Se consumen al
+    /// añadir una arista.
     std::vector<size_t> aristasVacias;
 
     /// @brief La posición (virtual) actual del ratón.
     ImVec2 mousePos;
 
-    /// @brief Índice de la arista cuyo peso se está editando actualmente, si la hay.
+    /// @brief Índice de la arista cuyo peso se está editando actualmente, si la
+    /// hay.
     std::optional<size_t> aristaEditandoPeso;
 
     /// @brief Valor temporal del peso mientras se edita en el popup.
-    float pesoEnEdicion;
+    float pesoEnEdicion{1.0F};
 
-    /// @brief Indica que debe abrirse el popup de edición de peso en el siguiente dibujado.
-    bool solicitarPopupPeso;
+    /// @brief Indica que debe abrirse el popup de edición de peso en el
+    /// siguiente dibujado.
+    bool solicitarPopupPeso{false};
 
-    /// @brief Indica que el campo de entrada del popup de peso debe recibir foco inicial.
-    bool enfocarInputPeso;
+    /// @brief Indica que el campo de entrada del popup de peso debe recibir
+    /// foco inicial.
+    bool enfocarInputPeso{false};
 
-    /// @brief Mensaje de validación mostrado si el peso introducido no es válido.
+    /// @brief Mensaje de validación mostrado si el peso introducido no es
+    /// válido.
     std::string errorPeso;
 
     /// @brief Indica si el resalte de la ruta óptima está activo en el lienzo.
-    bool rutaResaltadaActiva;
+    bool rutaResaltadaActiva{false};
 
     /// @brief Máscara de vértices que pertenecen a la ruta óptima calculada.
     std::vector<bool> verticesEnRuta;
@@ -134,6 +244,22 @@ class Grafo {
 
     /// @brief Último resultado calculado por el algoritmo de Dijkstra.
     ResultadoRuta resultadoRuta;
+
+    /// @brief Si el grafo es dirigido. Si no lo es, las aristas se pueden
+    /// recorrer en ambos sentidos y no se dibujan con flecha.
+    bool dirigido{true};
+
+    /// @brief Vacía el grafo y todo su estado de edición (selección,
+    /// inicio/fin, popups...).
+    void reiniciar();
+
+    /// @brief Carga un archivo con DatasetGrafo (DIMACS, lista de aristas...) y
+    /// lo dibuja con una distribución automática.
+    /// @param ruta Ruta del archivo.
+    /// @param error Mensaje descriptivo si ocurre algún fallo, incluido que el
+    /// grafo sea demasiado grande para dibujarlo.
+    /// @return true si se cargó correctamente, false en caso contrario.
+    bool cargarDesdeDataset(const std::string& ruta, std::string& error);
 
     /// @brief Crea una nueva arista.
     /// @param inicio El vértice de inicio.
@@ -164,55 +290,69 @@ class Grafo {
     /// @param verticeIdx El índice del vértice a dibujar.
     ///
     /// Si el índice es inválido, no hace nada.
-    void dibujarVertice(ImDrawList *drawList, size_t verticeIdx);
+    void dibujarVertice(ImDrawList* drawList, size_t verticeIdx);
 
-    /// @brief Calcula los puntos de la curva de Bézier de una arista, separándola si comparte extremos con otras.
+    /// @brief Calcula los puntos de la curva de Bézier de una arista,
+    /// separándola si comparte extremos con otras.
     /// @param aristaIdx El índice de la arista.
-    /// @return Los puntos de control (virtuales) de la curva y si tiene curvatura.
-    CurvaArista calcularCurvaArista(size_t aristaIdx) const;
+    /// @return Los puntos de control (virtuales) de la curva y si tiene
+    /// curvatura.
+    [[nodiscard]] CurvaArista calcularCurvaArista(size_t aristaIdx) const;
+
+    /// @brief Calcula la geometría de una arista circular. Varios bucles del
+    /// mismo vértice se reparten alrededor de él.
+    /// @param aristaIdx El índice de la arista (debe ser circular).
+    [[nodiscard]] Bucle calcularBucle(size_t aristaIdx) const;
 
     /// @brief Dibuja una arista.
     /// @param drawList La lista de dibujar.
     /// @param aristaIdx El índice de la arista.
     ///
     /// Si el índice es inválido, no hace nada.
-    void dibujarArista(ImDrawList *drawList, size_t aristaIdx);
+    void dibujarArista(ImDrawList* drawList, size_t aristaIdx);
 
-    /// @brief Calcula la posición y caja delimitadora (virtual) de la etiqueta de peso de una arista.
+    /// @brief Calcula la posición y caja delimitadora (virtual) de la etiqueta
+    /// de peso de una arista.
     /// @param aristaIdx El índice de la arista.
     /// @return La geometría y texto formateado de la etiqueta de peso.
-    CajaPeso calcularCajaPeso(size_t aristaIdx) const;
+    [[nodiscard]] CajaPeso calcularCajaPeso(size_t aristaIdx) const;
 
     /// @brief Dibuja la etiqueta con el peso sobre una arista.
     /// @param drawList La lista de dibujado.
     /// @param aristaIdx El índice de la arista.
-    void dibujarPesoArista(ImDrawList *drawList, size_t aristaIdx);
+    void dibujarPesoArista(ImDrawList* drawList, size_t aristaIdx);
 
     /// @brief Gestiona el popup para editar el peso de la arista activa.
     void dibujarPopupPeso();
 
-    /// @brief Devuelve el índice de la arista cuya etiqueta de peso está bajo el ratón, si la hay.
+    /// @brief Devuelve el índice de la arista cuya etiqueta de peso está bajo
+    /// el ratón, si la hay.
     /// @return El índice de la arista correspondiente.
-    std::optional<size_t> seleccionarPesoArista() const;
+    [[nodiscard]] std::optional<size_t> seleccionarPesoArista() const;
 
-    /// @brief Comprueba si un vértice debe resaltarse como parte de la ruta óptima.
-    bool esVerticeEnRuta(size_t verticeIdx) const;
+    /// @brief Comprueba si un vértice debe resaltarse como parte de la ruta
+    /// óptima.
+    [[nodiscard]] bool esVerticeEnRuta(size_t verticeIdx) const;
 
-    /// @brief Comprueba si una arista debe resaltarse como parte de la ruta óptima.
-    bool esAristaEnRuta(size_t aristaIdx) const;
+    /// @brief Comprueba si una arista debe resaltarse como parte de la ruta
+    /// óptima.
+    [[nodiscard]] bool esAristaEnRuta(size_t aristaIdx) const;
 
-    /// @brief Recalcula o invalida la ruta óptima si el resalte está activo tras editar el grafo.
+    /// @brief Recalcula o invalida la ruta óptima si el resalte está activo
+    /// tras editar el grafo.
     void actualizarRutaSiActiva();
 
-    /// @brief Selecciona (y devuelve) un vértice, si es que el ratón se encuentra encima de un vértice.
+    /// @brief Selecciona (y devuelve) un vértice, si es que el ratón se
+    /// encuentra encima de un vértice.
     /// @return El índice del vértice seleccionado.
-    std::optional<size_t> seleccionarVertice() const;
+    [[nodiscard]] std::optional<size_t> seleccionarVertice() const;
 
-    /// @brief Selecciona (y devuelve) una arista, si es que el ratón se encuentra encima de una arista.
+    /// @brief Selecciona (y devuelve) una arista, si es que el ratón se
+    /// encuentra encima de una arista.
     /// @return El índice de la arista seleccionada.
-    std::optional<size_t> seleccionarArista() const;
+    [[nodiscard]] std::optional<size_t> seleccionarArista() const;
 
-  public:
+   public:
     /// @brief Construye un nuevo grafo vacío.
     Grafo();
 
@@ -224,11 +364,13 @@ class Grafo {
     /// @param pos la posición virtual en la que crear el vértice.
     void addVertex(ImVec2 pos);
 
-    /// @brief Establece el nodo sobre el que se encuentra el ratón en ese momento como el inicio de una nueva arista.
+    /// @brief Establece el nodo sobre el que se encuentra el ratón en ese
+    /// momento como el inicio de una nueva arista.
     /// @return true si se ha empezado una arista, false si no.
     bool iniciarArista();
 
-    /// @brief Establece el nodo sobre el que se encuentra el ratón en ese momento como el fin de una nueva arista.
+    /// @brief Establece el nodo sobre el que se encuentra el ratón en ese
+    /// momento como el fin de una nueva arista.
     /// @return true si se ha creado una arista, false si no.
     bool acabarArista();
 
@@ -238,10 +380,12 @@ class Grafo {
     /// @brief Actualiza la posición del ratón almacenada a la proporcionada.
     /// @param pos la nueva posición (virtual) del ratón en este momento.
     /// @attention La posición debe ser virtual.
-    /// @return true si el raton se encuentra sobre algún vertice o arista, falso si no.
+    /// @return true si el raton se encuentra sobre algún vertice o arista,
+    /// falso si no.
     bool hover(ImVec2 pos);
 
-    /// @brief Selecciona el elemento sobre el cual se encuentra el ratón en este momento.
+    /// @brief Selecciona el elemento sobre el cual se encuentra el ratón en
+    /// este momento.
     /// @param pos la nueva posición (virtual) del ratón en este momento.
     /// @attention La posición debe ser virtual.
     /// @return true si se ha seleccionado algun vertice o arista, falso si no.
@@ -250,46 +394,68 @@ class Grafo {
     /// @brief Si hay un vértice seleccionado, lo mueve el delta especificado.
     void mover(ImVec2 delta);
 
-    /// @brief Inicia la edición del peso si la posición virtual cae sobre la etiqueta de alguna arista.
+    /// @brief Inicia la edición del peso si la posición virtual cae sobre la
+    /// etiqueta de alguna arista.
     /// @param pos Posición virtual del doble clic.
-    /// @return true si se inició la edición de un peso, false en caso contrario.
+    /// @return true si se inició la edición de un peso, false en caso
+    /// contrario.
     bool iniciarEdicionPeso(ImVec2 pos);
 
-    /// @brief Calcula la ruta más rápida entre inicio y fin con Dijkstra y activa su resalte.
+    /// @brief Calcula la ruta más rápida entre inicio y fin con Dijkstra y
+    /// activa su resalte.
     void rutaMasRapida();
 
-    /// @brief Desactiva y limpia el resalte visual de la ruta óptima en el lienzo.
+    /// @brief Desactiva y limpia el resalte visual de la ruta óptima en el
+    /// lienzo.
     void limpiarRutaOptima();
 
     /// @brief Devuelve el último resultado calculado por rutaMasRapida().
     /// @return Referencia constante a la estructura ResultadoRuta.
-    const ResultadoRuta &obtenerResultadoRuta() const;
+    [[nodiscard]] const ResultadoRuta& obtenerResultadoRuta() const;
 
-    /// @brief Comprueba si el elemento seleccionado actualmente es un vértice válido.
+    /// @brief Comprueba si el elemento seleccionado actualmente es un vértice
+    /// válido.
     /// @return true si hay un vértice seleccionado, false en caso contrario.
-    bool hayVerticeSeleccionado() const;
+    [[nodiscard]] bool hayVerticeSeleccionado() const;
 
-    /// @brief Comprueba si el grafo tiene definidos tanto el vértice de inicio como el de fin.
+    /// @brief Comprueba si el grafo tiene definidos tanto el vértice de inicio
+    /// como el de fin.
     /// @return true si existen ambos vértices, false en caso contrario.
-    bool hayInicioYFin() const;
+    [[nodiscard]] bool hayInicioYFin() const;
 
-    /// @brief Establece el vértice seleccionado como inicio, o lo desmarca si ya lo era.
+    /// @brief Indica si el grafo es dirigido.
+    [[nodiscard]] bool esDirigido() const;
+
+    /// @brief Cambia el grafo a dirigido o no dirigido, y recalcula la ruta
+    /// óptima si está activa.
+    void establecerDirigido(bool valor);
+
+    /// @brief Establece el vértice seleccionado como inicio, o lo desmarca si
+    /// ya lo era.
     void establecerInicio();
 
-    /// @brief Establece el vértice seleccionado como fin, o lo desmarca si ya lo era.
+    /// @brief Establece el vértice seleccionado como fin, o lo desmarca si ya
+    /// lo era.
     void establecerFin();
 
-    /// @brief Datos compactados de la matriz de adyacencia ponderada del grafo (sin huecos vacíos).
+    /// @brief Datos compactados de la matriz de adyacencia ponderada del grafo
+    /// (sin huecos vacíos).
     struct MatrizAdyacencia {
+        /// @brief Nombres de los vértices, en el orden de filas y columnas.
         std::vector<std::string> nombres;
+
+        /// @brief Peso de la arista de cada fila a cada columna, o vacío si no
+        /// hay. Si hay varias, el menor.
         std::vector<std::vector<std::optional<float>>> matriz;
     };
 
-    /// @brief Construye la matriz de adyacencia ponderada (origen x destino) del grafo actual.
-    /// @return Una estructura MatrizAdyacencia con los nombres de vértices y el peso mínimo de cada conexión.
-    MatrizAdyacencia obtenerMatrizAdyacencia() const;
+    /// @brief Construye la matriz de adyacencia ponderada (origen x destino)
+    /// del grafo actual.
+    /// @return Una estructura MatrizAdyacencia con los nombres de vértices y el
+    /// peso mínimo de cada conexión.
+    [[nodiscard]] MatrizAdyacencia obtenerMatrizAdyacencia() const;
 
-        /// ====================================================================================================
+    /// ====================================================================================================
     /// FORMATO DE ARCHIVO DE GRAFO (.graf) - VERSIÓN 1
     /// ====================================================================================================
     ///
@@ -300,12 +466,18 @@ class Grafo {
     ///   GRAFINADOR 1
     ///
     /// Registros:
-    ///   V <x> <y> "<nombre>"       -> Vértice en coordenadas VIRTUALES (float, float) y nombre entre comillas.
-    ///                                 El orden de aparición define su índice compactado (0, 1, ..., N-1).
-    ///   A <origen> <destino> <peso> -> Arista dirigida entre índices de vértice (size_t, size_t) y peso (float).
-    ///                                 No se permiten bucles (origen == destino) ni índices fuera de rango.
-    ///   INICIO <idx>               -> (Opcional) Índice del vértice marcado como inicio.
-    ///   FIN <idx>                  -> (Opcional) Índice del vértice marcado como fin (distinto de INICIO).
+    ///   V <x> <y> "<nombre>"       -> Vértice en coordenadas VIRTUALES (float,
+    ///   float) y nombre entre comillas.
+    ///                                 El orden de aparición define su índice
+    ///                                 compactado (0, 1, ..., N-1).
+    ///   A <origen> <destino> <peso> -> Arista dirigida entre índices de
+    ///   vértice (size_t, size_t) y peso (float).
+    ///                                 Se permiten bucles (origen == destino).
+    ///                                 No se permiten índices fuera de rango.
+    ///   NO_DIRIGIDO                -> (Opcional) El grafo no es dirigido. Si
+    ///   no aparece, es dirigido. INICIO <idx>               -> (Opcional)
+    ///   Índice del vértice marcado como inicio. FIN <idx>                  ->
+    ///   (Opcional) Índice del vértice marcado como fin (distinto de INICIO).
     ///
     /// Ejemplo:
     ///   GRAFINADOR 1
@@ -319,78 +491,24 @@ class Grafo {
     ///   FIN 1
     /// ====================================================================================================
 
-    /// @brief Guarda el grafo actual en un archivo de texto (en coordenadas virtuales).
+    /// @brief Guarda el grafo actual en un archivo de texto (en coordenadas
+    /// virtuales).
     /// @param ruta Ruta del archivo de destino.
     /// @param error Mensaje descriptivo si ocurre algún fallo.
     /// @return true si se guardó correctamente, false en caso contrario.
-    bool guardarEnArchivo(const std::string &ruta, std::string &error) const;
+    bool guardarEnArchivo(const std::string& ruta, std::string& error) const;
 
-    /// @brief Carga un grafo desde un archivo de texto, reemplazando el actual si la lectura es válida.
+    /// @brief Carga un grafo desde un archivo de texto, reemplazando el actual
+    /// si la lectura es válida.
+    ///
+    /// Si el archivo no es de formato .graf, se lee como dataset (DIMACS o
+    /// lista de aristas) y se distribuye automáticamente, siempre que no sea
+    /// demasiado grande para dibujarlo.
     /// @param ruta Ruta del archivo de origen.
     /// @param error Mensaje descriptivo si ocurre algún fallo.
     /// @return true si se cargó correctamente, false en caso contrario.
-    bool cargarDesdeArchivo(const std::string &ruta, std::string &error);
-
+    bool cargarDesdeArchivo(const std::string& ruta, std::string& error);
 };
-
-/// @brief Grafo ligero en memoria para analizar datasets grandes sin renderizarlos en el lienzo.
-class DatasetGrafo {
-  public:
-    struct AristaRaw {
-        size_t origen;
-        size_t destino;
-        float peso;
-    };
-
-    struct ResultadoDataset {
-        bool calculado = false;
-        bool encontrada = false;
-        std::string nombreInicio;
-        std::string nombreFin;
-        std::vector<std::string> nombresCamino;
-        std::vector<float> pesosCamino;
-        double pesoTotal = 0.0;
-        double tiempoCalculoMs = 0.0;
-        std::string mensajeError;
-    };
-
-  private:
-    bool cargado;
-    std::string rutaArchivo;
-    std::string formatoDetectado;
-    double tiempoCargaMs;
-    std::vector<std::string> nombresVertices;
-    std::unordered_map<std::string, size_t> indicePorNombre;
-    std::vector<AristaRaw> aristas;
-    std::optional<std::string> inicioSugerido;
-    std::optional<std::string> finSugerido;
-
-    size_t obtenerOCrearVertice(const std::string &nombre);
-
-  public:
-    DatasetGrafo();
-
-    /// @brief Carga un dataset (.graf, DIMACS o lista de aristas TXT/CSV) solo en memoria.
-    bool cargarDesdeArchivo(const std::string &ruta, std::string &error);
-
-    /// @brief Ejecuta Dijkstra (SSSP) entre los nombres de vértice indicados.
-    ResultadoDataset calcularRutaOptima(
-        const std::string &nombreInicio,
-        const std::string &nombreFin,
-        bool noDirigido
-    ) const;
-
-    bool estaCargado() const;
-    const std::string &obtenerRuta() const;
-    const std::string &obtenerFormato() const;
-    double obtenerTiempoCargaMs() const;
-    size_t numVertices() const;
-    size_t numAristas() const;
-    const std::vector<std::string> &obtenerNombresVertices() const;
-    const std::optional<std::string> &obtenerInicioSugerido() const;
-    const std::optional<std::string> &obtenerFinSugerido() const;
-};
-
-}
+}  // namespace inador
 
 #endif
