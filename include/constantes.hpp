@@ -8,6 +8,8 @@
 #include "imgui.h"
 #include "paleta.hpp"
 
+#undef max
+
 namespace inador {
 
 // ----------------------------------------------------------------------

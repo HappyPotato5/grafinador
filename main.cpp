@@ -1,11 +1,10 @@
-#include <GL/gl.h>
-#include <GLFW/glfw3.h>
-
-#include <iostream>
 
 #ifdef _WIN32
 #include <windows.h>
 #endif
+
+#include <iostream>
+#include <GLFW/glfw3.h>
 
 #include "constantes.hpp"
 #include "editor.hpp"
