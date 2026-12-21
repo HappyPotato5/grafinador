@@ -78,3 +78,9 @@ cmake --build build
 ```
 
 3. El **ejecutable** se encuentra dentro del directorio *build*.
+
+## Documentación completa
+
+Puede obtener la **documentación completa** ejecutando [Doxygen](https://www.doxygen.nl) con la configuracion del fichero "Doxygen".
+
+O abriendo el fichero Referencia.pdf, si se le ha entregado uno junto a la copia de este programa.
